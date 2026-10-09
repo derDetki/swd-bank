@@ -1,0 +1,61 @@
+@startuml
+' SWD-LB Banking – Use-Case-Übersichtsdiagramm
+' Team: Otto Detki, Michael Öschlberger
+!pragma layout smetana
+left to right direction
+skinparam actorStyle awesome
+
+actor "Kunde" as Kunde
+actor "Privatkunde" as PK
+actor "Gewerbekunde" as GK
+actor "Bankmitarbeiter/in\n(Filiale)" as MA
+actor "Börse /\nKursdatenanbieter" as Boerse <<System>>
+
+PK -up-|> Kunde
+GK -up-|> Kunde
+
+rectangle "Banksystem (Bankenverbund Bank A / Bank B)" {
+  ' --- umgesetzte Use Cases ---
+  usecase "Aktie kaufen" as UC1 #A5D6A7
+  usecase "Überweisung durchführen" as UC2 #A5D6A7
+
+  ' --- weitere Use Cases (im Datenmodell, nicht umgesetzt) ---
+  usecase "Anmelden" as UC_Login
+  usecase "Depotübersicht anzeigen" as UC_Depot
+  usecase "Umsätze / Kontoauszug\nanzeigen" as UC_Stmt
+  usecase "Bargeld am Geldautomaten\nabheben" as UC_ATM
+  usecase "Konto eröffnen" as UC_Open
+  usecase "Kunde anlegen" as UC_NewCust
+  usecase "Bareinzahlung /\nBarauszahlung buchen" as UC_Cash
+  usecase "Aktie verkaufen" as UC_Sell #EEEEEE
+  usecase "Dauerauftrag anlegen" as UC_SO #EEEEEE
+}
+
+' Kunde (Netbanking / Geldautomat)
+Kunde --> UC1
+Kunde --> UC2
+Kunde --> UC_Depot
+Kunde --> UC_Stmt
+Kunde --> UC_ATM
+Kunde --> UC_Sell
+Kunde --> UC_SO
+
+' Bankmitarbeiter/in (Filiale)
+MA --> UC_Open
+MA --> UC_Cash
+MA --> UC2
+
+' Sekundärer Akteur: Kurse und verfügbare Mengen
+UC1 --> Boerse
+UC_Sell --> Boerse
+
+' Beziehungen zwischen Use Cases
+UC1 ..> UC_Login : <<include>>
+UC2 ..> UC_Login : <<include>>
+UC_NewCust ..> UC_Open : <<extend>>\n[Neukunde]
+
+legend right
+  grün = in diesem Projekt umgesetzt
+  grau = nur im Datenmodell berücksichtigt
+endlegend
+@enduml
