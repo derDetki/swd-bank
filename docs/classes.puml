@@ -1,0 +1,123 @@
+@startuml
+skinparam dpi 200
+' SWD-LB Banking – Klassendiagramm der Geschäftsobjekte (persistente Entitäten)
+' Team: Otto Detki, Michael Öschlberger
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty methods
+skinparam nodesep 60
+skinparam ranksep 90
+
+package "users  «Komponente Benutzerverwaltung»" as P_users {
+  class User <<swappable>> {
+    username : String
+    password : String
+    email : String
+  }
+}
+
+package "banking  «Komponente Konten & Zahlungsverkehr»" as P_banking {
+  class Bank {
+    name : String
+    address : String
+    bic : String {unique}
+  }
+  class CustomerGroup {
+    name : String {unique}
+    overdraft_limit : Decimal
+  }
+  class Customer {
+    customer_number : String {unique je Bank}
+    name : String
+    address : String
+  }
+  class Account {
+    iban : String {unique}
+    label : String
+    opened_on : Date
+    balance : Decimal = 0.00
+    interest_rate : Decimal
+  }
+  class CheckingAccount
+  class SavingAccount
+  class CustodyAccount
+  class Transaction {
+    value_date : Date
+    text : String
+    amount : Decimal {≠ 0}
+    payment_reference : String
+    remittance_purpose : String
+    executed_at : DateTime
+    channel : Channel
+    counterparty_iban : String [0..1]
+    counterparty_bic : String [0..1]
+  }
+  class Statement {
+    start_date : Date
+    end_date : Date {>= start_date}
+    opening_balance : Decimal
+    closing_balance : Decimal
+    credit_count : Integer
+    credit_total : Decimal
+    debit_count : Integer
+    debit_total : Decimal
+  }
+  class AuditEntry {
+    timestamp : DateTime
+    channel : Channel
+    action : String
+    amount : Decimal [0..1]
+    details : String
+  }
+  enum Channel <<enumeration>> {
+    BRANCH
+    ATM
+    NETBANKING
+  }
+}
+
+package "trading  «Komponente Wertpapierhandel»" as P_trading {
+  class Stock {
+    isin : String {unique}
+    name : String
+    available_quantity : Integer
+    price : Decimal
+  }
+  class StockLot {
+    {unique: custody_account, stock, purchase_date}
+    ..
+    purchase_date : Date
+    quantity : Integer {> 0}
+    purchase_price : Decimal
+  }
+}
+
+' --- Vererbung (Kontoarten) ---
+Account <|-- CheckingAccount
+Account <|-- SavingAccount
+Account <|-- CustodyAccount
+
+' --- Assoziationen Stammdaten ---
+Bank "1" -- "0..*" Customer : führt >
+CustomerGroup "1" -- "0..*" Customer : gehört zu <
+Customer "0..1" -- "0..1" User : meldet sich an als <
+Customer "1" -- "1..*" Account : besitzt >
+SavingAccount "0..*" --> "1" CheckingAccount : reference_account
+CustodyAccount "0..*" --> "1" CheckingAccount : reference_account
+
+' --- Assoziationen Bewegungsdaten ---
+Account "1" -- "0..*" Transaction : bucht >
+Account "1" -- "0..*" Statement : hat >
+Statement "0..1" -- "0..*" Transaction : enthält <
+Statement "0..1" -- "0..1" Statement : previous
+AuditEntry "0..*" --> "0..1" User : user
+AuditEntry "0..*" --> "0..1" Account : source_account
+AuditEntry "0..*" --> "0..1" Account : target_account
+
+' --- Assoziationen Wertpapierhandel (app-übergreifend) ---
+CustodyAccount "1" -- "0..*" StockLot : enthält <
+Stock "1" -- "0..*" StockLot : betrifft <
+StockLot "0..1" --> "0..1" Transaction : booking
+
+@enduml
