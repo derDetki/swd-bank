@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # eigene Apps
+    "core",       # gemeinsamer Vertrag: Interfaces, Records, Fehler (keine Logik)
     "users",
     "banking",
     "trading",

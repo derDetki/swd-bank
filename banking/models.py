@@ -1,8 +1,9 @@
 # banking/models.py
 # Stammdaten (Bank, Kundengruppe, Kunde, Konten) und Bewegungsdaten
 # (Buchung, Kontoauszug, Audit-Eintrag) der Bank.
+# Projektteam: Otto Detki, Michael Öschlberger
 # Wichtig: Modelle enthalten nur die STRUKTUR. Geschäftsregeln (Deckung,
-# Sparkonto-Regel, atomare Ausführung) kommen in Labor 4 in die Services.
+# Sparkonto-Regel, atomare Ausführung) stehen in banking/services.py.
 from decimal import Decimal
 
 from django.conf import settings
@@ -10,7 +11,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from banking.managers import AccountManager, BankManager, CustomerManager
+from banking.managers import AccountManager, BankManager, CustomerManager, TransactionManager
 
 # Geldbeträge immer als Decimal, nie float (0.1 + 0.2 != 0.3)
 MONEY = {"max_digits": 12, "decimal_places": 2}
@@ -195,6 +196,8 @@ class Transaction(models.Model):
     amount > 0 = Gutschrift, amount < 0 = Lastschrift.
     Eine Überweisung erzeugt zwei Buchungen (Quell- und Zielkonto, FA-12).
     """
+
+    objects: TransactionManager = TransactionManager()
 
     account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="transactions")
     # wird beim Erstellen des Kontoauszugs zugeordnet

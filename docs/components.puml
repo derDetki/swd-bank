@@ -1,0 +1,53 @@
+@startuml
+' SWD-LB Banking – Komponentendiagramm (LB-04)
+' Projektteam: Otto Detki, Michael Öschlberger
+!pragma layout smetana
+skinparam componentStyle uml2
+skinparam defaultFontName Arial
+skinparam shadowing false
+
+title Komponentendiagramm Banksystem (Bankenverbund)
+
+component "Web-UI\n(Views & Templates, ab LB-06)" as ui #EEEEEE
+
+package "its_project" {
+  component "containers.py\n(Verdrahtung)" as container #FFF8DC
+}
+
+component "trading\n--\nStockService\nPurchaseService" as trading
+component "banking\n--\nAccountService\nTransferService" as banking
+component "users\n--\nUser" as users
+
+interface "StockCatalog" as IStockCatalog
+interface "StockTrading" as IStockTrading
+interface "Accounts" as IAccounts
+interface "FundsTransfer" as IFundsTransfer
+interface "AUTH_USER_MODEL" as IUser
+
+' angebotene Schnittstellen (Lollipop)
+trading -up- IStockCatalog
+trading -up- IStockTrading
+banking -up- IAccounts
+banking -up- IFundsTransfer
+users -up- IUser
+
+' benötigte Schnittstellen (Socket / «use»)
+trading ..> IAccounts : «use»
+ui ..> IStockCatalog : «use»
+ui ..> IStockTrading : «use»
+ui ..> IFundsTransfer : «use»
+ui ..> IAccounts : «use»
+
+' Kopplung nur auf Datenebene (Fremdschlüssel, keine Imports)
+banking ..> IUser : «data»
+trading ..> banking : «data»\nFK StockLot → CustodyAccount, Transaction
+
+container ..> trading : «create»
+container ..> banking : «create»
+
+note bottom of IAccounts
+  Interfaces: core/interfaces.py (Protocols)
+  Records:    core/domain.py (frozen dataclasses)
+  Fehler:     core/errors.py
+end note
+@enduml
