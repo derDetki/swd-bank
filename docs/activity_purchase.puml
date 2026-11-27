@@ -1,0 +1,62 @@
+@startuml
+' SWD-LB Banking – Aktivitätsdiagramm Use Case 1 "Aktie kaufen" (LB-05)
+' Projektteam: Otto Detki, Michael Öschlberger
+' Jede Raute ist eine Geschäftsregel, jeder früh endende Zweig ein alternativer Ablauf.
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam activityDiamondBackgroundColor #FFF8DC
+
+title Aktivitätsdiagramm: Aktie kaufen (UC1)
+
+|Kunde|
+start
+|System|
+if (angemeldet?) then (nein)
+  :Anmeldeseite anzeigen;
+  stop
+else (ja)
+endif
+:handelbare Aktien und eigene Depots anzeigen;
+|Kunde|
+:Depot und Aktie wählen,
+Stückzahl eingeben;
+|System|
+if (Stückzahl gültig (ganze Zahl > 0)?) then (nein [3a])
+  :Fehlermeldung anzeigen;
+  stop
+else (ja)
+endif
+if (Depot existiert und gehört dem Kunden?) then (nein)
+  :Fehlermeldung anzeigen;
+  stop
+else (ja)
+endif
+if (Aktie vorhanden und genug Stück verfügbar?) then (nein [6b])
+  :Fehlermeldung anzeigen;
+  stop
+else (ja)
+endif
+:Kaufvorschau anzeigen
+(Gesamtbetrag, Referenz-Girokonto);
+|Kunde|
+if (Kauf bestätigen?) then (nein)
+  stop
+else (ja)
+endif
+|System|
+if (Aktie heute schon in diesem Depot gekauft?) then (ja [6c])
+  :Fehlermeldung anzeigen;
+  stop
+else (nein)
+endif
+if (Deckung am Referenz-Girokonto\n(Saldo + Überziehungsrahmen)?) then (nein [6a])
+  :Fehlermeldung anzeigen;
+  stop
+else (ja)
+endif
+:Menge reduzieren, Girokonto belasten,
+Depotposten anlegen, Audit schreiben
+<i>(alles oder nichts)</i>;
+:Bestätigung anzeigen;
+stop
+@enduml

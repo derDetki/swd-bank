@@ -1,0 +1,67 @@
+@startuml
+' SWD-LB Banking – Sequenzdiagramm PurchaseService.purchase (UC1 "Aktie kaufen", LB-05)
+' Projektteam: Otto Detki, Michael Öschlberger
+' Lifelines: die Interfaces aus core.interfaces, die PurchaseService kennt,
+' sowie die eigenen Modelle der Komponente trading.
+' Ein Test pro alt-Zweig: trading/test_purchase_branches.py
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+title Sequenzdiagramm: PurchaseService.purchase (UC1 Aktie kaufen)
+
+participant "View\n(ab LB-06)" as V
+participant "PurchaseService\n(trading)" as PS
+participant "«interface»\nAccounts\n(banking)" as A
+participant "Stock\n(trading)" as S
+participant "StockLot\n(trading)" as L
+
+V -> PS : purchase(user_id, custody_iban, isin, quantity)
+PS -> A : find_customer(user_id)
+A --> PS : CustomerInfo
+PS -> A : get_account(custody_iban)
+A --> PS : AccountInfo (Depot)
+alt Depot fehlt oder gehört anderem Kunden
+  PS --> V : raise AccountNotFound / AccessDenied
+else Depot gehört dem Kunden
+  PS -> A : get_account_by_id(reference_account_id)
+  A --> PS : AccountInfo (Referenz-Girokonto)
+  PS -> S : get_by_isin(isin)
+  S --> PS : Stock
+  alt Aktie unbekannt
+    PS --> V : raise StockNotFound
+  else Aktie vorhanden
+    PS -> L : exists_for_day(depot, stock, heute)
+    alt heute schon gekauft [6c]
+      L --> PS : True
+      PS --> V : raise DailyPurchaseLimitReached
+    else noch kein Kauf heute
+      L --> PS : False
+      note over PS, L : transaction.atomic() – alles oder nichts
+      PS -> S : reduce_if_available(stock_id, quantity)
+      alt zu wenig Stück verfügbar [6b]
+        S --> PS : False
+        PS --> V : raise InsufficientStock (Rollback)
+      else Menge reduziert
+        S --> PS : True
+        PS -> A : debit(reference_id, total, text, ...)
+        alt keine Deckung [6a]
+          A --> PS : raise InsufficientFunds
+          PS --> V : raise InsufficientFunds (Rollback)
+        else Lastschrift gebucht
+          A --> PS : BookingInfo
+          PS -> L : create(depot, stock, booking, heute, quantity, price)
+          alt paralleler Kauf (Unique-Constraint)
+            L --> PS : raise IntegrityError
+            PS --> V : raise DailyPurchaseLimitReached (Rollback)
+          else Depotposten angelegt
+            L --> PS : StockLot
+            PS --> V : PurchaseResult (LotInfo, BookingInfo)
+          end
+        end
+      end
+    end
+  end
+end
+@enduml

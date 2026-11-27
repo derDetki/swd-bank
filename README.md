@@ -30,7 +30,13 @@ uv run python manage.py test its_project.test_dependency -v 2
 uv run python manage.py test its_project.test_architecture -v 2
 uv run python manage.py test banking.test_services -v 2
 uv run python manage.py test trading.test_services -v 2
+uv run python manage.py test trading.test_purchase_branches -v 2
+uv run python manage.py test banking.test_transfer_branches -v 2
 ```
+
+LB-05: `trading/test_purchase_branches.py` und `banking/test_transfer_branches.py` enthalten
+einen Test pro `alt`-Zweig der Use-Case-Abläufe; die Komponente `banking` (Interface
+`Accounts`) bzw. die Repositories sind dort mit `Mock(spec=...)` ersetzt.
 
 ## Architektur
 
@@ -45,7 +51,8 @@ uv run python manage.py test trading.test_services -v 2
 - Eine App importiert nur aus `core` und aus sich selbst (geprüft durch `its_project/test_architecture.py`).
 - Zwischen Komponenten werden Records aus `core/domain.py` ausgetauscht, keine Modelle.
 - `its_project/containers.py` verdrahtet die Services (Dependency Injection).
-- Diagramme: `docs/usecases.puml`, `docs/classes.puml`, `docs/components.puml`.
+- Diagramme: `docs/usecases.puml`, `docs/classes.puml`, `docs/components.puml`,
+  `docs/activity_purchase.puml`, `docs/sequence_purchase.puml` (gerendert in `docs/out/`).
 
 ## Services ausprobieren (Django-Shell)
 
